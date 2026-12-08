@@ -19,7 +19,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Be Vietnam Pr
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;800&display=swap">
 </head>
-<body class="locked">
+<body>
 <style>
 header{background:var(--g);color:#fff;padding:28px 20px 24px;text-align:center}
 header h1{margin:0;font-size:clamp(24px,6vw,34px);line-height:1.15;font-weight:800;text-wrap:balance}
@@ -37,18 +37,7 @@ input:focus{outline:none;border-color:var(--g)}
 .btn{display:flex;align-items:center;justify-content:center;min-height:58px;margin-top:16px;border-radius:14px;border:0;background:var(--g);color:#fff;font:800 20px "Be Vietnam Pro",system-ui,sans-serif;text-decoration:none;width:100%;cursor:pointer}
 .btn[aria-disabled=true]{opacity:.4;pointer-events:none}
 .btn.alt{background:transparent;color:var(--g);border:2px solid var(--g);min-height:50px;font-size:17px}
-#lock{position:fixed;inset:0;z-index:9;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px}
-#lock .card{width:100%;max-width:380px;text-align:center}
-#lock h2{margin:0 0 14px;font-size:22px}
-body.locked main{display:none}
-#lock[hidden]{display:none}
 </style>
-<div id="lock"><div class="card">
-<h2>Nhập mật khẩu</h2>
-<input id="pw" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="••••">
-<p class="hint" id="pwh"></p>
-<button class="btn" id="pwb" type="button">Vào trang</button>
-</div></div>
 <header>
 <h1>Tra cứu số điện thoại chính chủ</h1>
 <p>Các số đang đứng tên CCCD của Quý khách</p>
@@ -65,19 +54,6 @@ body.locked main{display:none}
 </main>
 <script>
 {
-const H='46ddd8196f72b3e629511ce5c746aaaa82d53df3f9a3e8831d653bbb04ccf13e';
-const lock=document.getElementById('lock'),pw=document.getElementById('pw'),pwh=document.getElementById('pwh');
-const open=()=>{lock.hidden=true;document.body.classList.remove('locked');try{sessionStorage.setItem('tc_ok','1')}catch(e){}};
-try{if(sessionStorage.getItem('tc_ok')==='1')open()}catch(e){}
-const check=async()=>{
-  const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(pw.value));
-  const h=[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
-  if(h===H)open();else{pwh.className='hint bad';pwh.textContent='Sai mật khẩu, vui lòng thử lại.';pw.value='';pw.focus()}
-};
-document.getElementById('pwb').addEventListener('click',check);
-pw.addEventListener('keydown',e=>{if(e.key==='Enter')check()});
-}
-{
 const inp=document.getElementById('cccd'),pv=document.getElementById('pv'),go=document.getElementById('go'),cp=document.getElementById('cp'),hint=document.getElementById('hint');
 const upd=()=>{
   const v=inp.value.replace(/\D/g,'').slice(0,12);
@@ -86,7 +62,7 @@ const upd=()=>{
   const ok=v.length===12;
   go.setAttribute('aria-disabled',ok?'false':'true');
   cp.disabled=!ok;
-  go.href=ok?'sms:1414?&body='+encodeURIComponent('TTTB '+v):'#';
+  go.href=ok?'sms:1414'+(/iPhone|iPad|iPod/i.test(navigator.userAgent)?'&':'?')+'body='+encodeURIComponent('TTTB '+v):'#';
   hint.className='hint'+(v.length&&!ok?' bad':'');
   hint.textContent=!v.length?'Chỉ cần nhập số, hệ thống tự soạn tin nhắn.':ok?'Đủ 12 số ✓':'Đã nhập '+v.length+'/12 số';
 };
