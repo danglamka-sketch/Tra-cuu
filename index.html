@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tra cứu SĐT chính chủ</title>
+<meta name="claude:search" content="Trang một ô nhập số CCCD 12 số, bấm nút để mở ứng dụng tin nhắn với nội dung TTTB và số CCCD gửi tới 1414. Dùng để khách hàng tự tra cứu các số điện thoại đang đứng tên mình. Giao diện xanh lá, chữ lớn, tối ưu cho điện thoại.">
+<style>
+/* VOICE: rõ ràng, chữ to cho khách lớn tuổi
+   IDEA: một tờ hướng dẫn tại quầy giao dịch
+   PICTURE: ô nhập CCCD lớn + xem trước tin nhắn
+   COLOUR and TYPE: xanh lá ngân hàng, Be Vietnam Pro
+   LAYOUT: một cột, nút to */
+:root{color-scheme:light dark;--bg:light-dark(#f3f7f4,#0f1712);--card:light-dark(#fff,#18231c);--ink:light-dark(#14201a,#eaf3ed);--mute:light-dark(#5b6b61,#9db3a5);--g:#006b3f;--gl:light-dark(#e3f1e9,#20372a);--err:#c8371e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Be Vietnam Pro",system-ui,sans-serif}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;800&display=swap">
+</head>
+<body class="locked">
+<style>
+header{background:var(--g);color:#fff;padding:28px 20px 24px;text-align:center}
+header h1{margin:0;font-size:clamp(24px,6vw,34px);line-height:1.15;font-weight:800;text-wrap:balance}
+header p{margin:6px 0 0;opacity:.9;font-size:16px}
+main{max-width:520px;margin:-14px auto 0;padding:0 16px 40px}
+.card{background:var(--card);border-radius:18px;padding:22px 18px;box-shadow:0 6px 24px rgba(0,0,0,.08)}
+label{display:block;font-weight:600;margin-bottom:8px}
+input{width:100%;font:800 30px/1.2 "Be Vietnam Pro",system-ui,sans-serif;letter-spacing:.12em;text-align:center;padding:14px 10px;border:2px solid var(--gl);border-radius:14px;background:var(--bg);color:var(--ink)}
+input:focus{outline:none;border-color:var(--g)}
+.hint{min-height:24px;margin:8px 2px 0;font-size:15px;color:var(--mute)}
+.hint.bad{color:var(--err)}
+.pv{margin-top:14px;background:var(--gl);border-radius:14px;padding:12px 14px}
+.pv small{color:var(--mute)}
+.pv b{display:block;font-size:22px;color:var(--g);word-break:break-all}
+.btn{display:flex;align-items:center;justify-content:center;min-height:58px;margin-top:16px;border-radius:14px;border:0;background:var(--g);color:#fff;font:800 20px "Be Vietnam Pro",system-ui,sans-serif;text-decoration:none;width:100%;cursor:pointer}
+.btn[aria-disabled=true]{opacity:.4;pointer-events:none}
+.btn.alt{background:transparent;color:var(--g);border:2px solid var(--g);min-height:50px;font-size:17px}
+#lock{position:fixed;inset:0;z-index:9;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px}
+#lock .card{width:100%;max-width:380px;text-align:center}
+#lock h2{margin:0 0 14px;font-size:22px}
+body.locked main{display:none}
+#lock[hidden]{display:none}
+</style>
+<div id="lock"><div class="card">
+<h2>Nhập mật khẩu</h2>
+<input id="pw" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="••••">
+<p class="hint" id="pwh"></p>
+<button class="btn" id="pwb" type="button">Vào trang</button>
+</div></div>
+<header>
+<h1>Tra cứu số điện thoại chính chủ</h1>
+<p>Các số đang đứng tên CCCD của Quý khách</p>
+</header>
+<main>
+<div class="card">
+<label for="cccd">Nhập 12 số CCCD</label>
+<input id="cccd" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="0740········">
+<p class="hint" id="hint">Chỉ cần nhập số, hệ thống tự soạn tin nhắn.</p>
+<div class="pv"><small>Tin nhắn sẽ gửi tới <strong>1414</strong>:</small><b id="pv">TTTB …</b></div>
+<a class="btn" id="go" href="#" target="_top" aria-disabled="true">Mở tin nhắn để gửi</a>
+<button class="btn alt" id="cp" type="button" disabled>Sao chép nội dung tin nhắn</button>
+</div>
+</main>
+<script>
+{
+const H='46ddd8196f72b3e629511ce5c746aaaa82d53df3f9a3e8831d653bbb04ccf13e';
+const lock=document.getElementById('lock'),pw=document.getElementById('pw'),pwh=document.getElementById('pwh');
+const open=()=>{lock.hidden=true;document.body.classList.remove('locked');try{sessionStorage.setItem('tc_ok','1')}catch(e){}};
+try{if(sessionStorage.getItem('tc_ok')==='1')open()}catch(e){}
+const check=async()=>{
+  const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(pw.value));
+  const h=[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+  if(h===H)open();else{pwh.className='hint bad';pwh.textContent='Sai mật khẩu, vui lòng thử lại.';pw.value='';pw.focus()}
+};
+document.getElementById('pwb').addEventListener('click',check);
+pw.addEventListener('keydown',e=>{if(e.key==='Enter')check()});
+}
+{
+const inp=document.getElementById('cccd'),pv=document.getElementById('pv'),go=document.getElementById('go'),cp=document.getElementById('cp'),hint=document.getElementById('hint');
+const upd=()=>{
+  const v=inp.value.replace(/\D/g,'').slice(0,12);
+  if(inp.value!==v)inp.value=v;
+  pv.textContent='TTTB '+(v||'…');
+  const ok=v.length===12;
+  go.setAttribute('aria-disabled',ok?'false':'true');
+  cp.disabled=!ok;
+  go.href=ok?'sms:1414?&body='+encodeURIComponent('TTTB '+v):'#';
+  hint.className='hint'+(v.length&&!ok?' bad':'');
+  hint.textContent=!v.length?'Chỉ cần nhập số, hệ thống tự soạn tin nhắn.':ok?'Đủ 12 số ✓':'Đã nhập '+v.length+'/12 số';
+};
+inp.addEventListener('input',upd);
+cp.addEventListener('click',async()=>{
+  try{await navigator.clipboard.writeText('TTTB '+inp.value);cp.textContent='Đã sao chép ✓'}
+  catch(e){cp.textContent='Hãy chép tay: TTTB '+inp.value}
+  setTimeout(()=>cp.textContent='Sao chép nội dung tin nhắn',3000);
+});
+upd();
+}
+</script>
+</body>
+</html>
