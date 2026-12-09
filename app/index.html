@@ -28,10 +28,14 @@ const ua=navigator.userAgent;
 const ios=/iPhone|iPad|iPod/i.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);
 const and=/Android/i.test(ua);
 const msg=document.getElementById('msg');
-if(ios){document.getElementById('and').classList.add('alt');location.replace(document.getElementById('ios').href)}
-else if(and){document.getElementById('ios').classList.add('alt');location.replace(document.getElementById('and').href)}
+const A='https://play.google.com/store/apps/details?id=com.VCB', I='https://apps.apple.com/vn/app/id561433133';
+if(ios){document.getElementById('and').classList.add('alt');setTimeout(()=>{location.href=I},300)}
+else if(and){document.getElementById('ios').classList.add('alt');
+  setTimeout(()=>{location.href='intent://details?id=com.VCB#Intent;scheme=market;package=com.android.vending;S.browser_fallback_url='+encodeURIComponent(A)+';end'},300);
+  document.getElementById('and').href='market://details?id=com.VCB';
+  document.getElementById('and').addEventListener('click',e=>{setTimeout(()=>{if(!document.hidden)location.href=A},1500)});}
 else msg.textContent='Chọn loại điện thoại của Quý khách:';
-setTimeout(()=>{msg.textContent='Nếu chưa tự mở, bấm nút bên dưới:'},2500);
+setTimeout(()=>{if(ios||and)msg.textContent='Nếu chưa tự mở, bấm nút bên dưới:'},2000);
 }
 </script>
 </body>
