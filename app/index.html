@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tải app VCB Digibank</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f7f4,#0f1712);--card:light-dark(#fff,#18231c);--ink:light-dark(#14201a,#eaf3ed);--mute:light-dark(#5b6b61,#9db3a5);--g:#006b3f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+.card{background:var(--card);border-radius:18px;padding:26px 20px;max-width:420px;width:100%;text-align:center;box-shadow:0 6px 24px rgba(0,0,0,.08)}
+h1{margin:0 0 6px;font-size:24px}
+p{margin:0 0 18px;color:var(--mute)}
+a.btn{display:flex;align-items:center;justify-content:center;min-height:56px;margin-top:12px;border-radius:14px;background:var(--g);color:#fff;font-weight:700;font-size:18px;text-decoration:none}
+a.alt{background:transparent;color:var(--g);border:2px solid var(--g)}
+</style>
+</head>
+<body>
+<div class="card">
+<h1>Tải ứng dụng VCB Digibank</h1>
+<p id="msg">Đang mở kho ứng dụng…</p>
+<a class="btn" id="ios" href="https://apps.apple.com/vn/app/id561433133">Tải cho iPhone (App Store)</a>
+<a class="btn" id="and" href="https://play.google.com/store/apps/details?id=com.VCB">Tải cho Android (CH Play)</a>
+</div>
+<script>
+{
+const ua=navigator.userAgent;
+const ios=/iPhone|iPad|iPod/i.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);
+const and=/Android/i.test(ua);
+const msg=document.getElementById('msg');
+if(ios){document.getElementById('and').classList.add('alt');location.replace(document.getElementById('ios').href)}
+else if(and){document.getElementById('ios').classList.add('alt');location.replace(document.getElementById('and').href)}
+else msg.textContent='Chọn loại điện thoại của Quý khách:';
+setTimeout(()=>{msg.textContent='Nếu chưa tự mở, bấm nút bên dưới:'},2500);
+}
+</script>
+</body>
+</html>
