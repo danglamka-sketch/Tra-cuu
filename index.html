@@ -29,6 +29,9 @@ main{max-width:520px;margin:-14px auto 0;padding:0 16px 40px}
 label{display:block;font-weight:600;margin-bottom:8px}
 input{width:100%;font:800 30px/1.2 "Be Vietnam Pro",system-ui,sans-serif;letter-spacing:.12em;text-align:center;padding:14px 10px;border:2px solid var(--gl);border-radius:14px;background:var(--bg);color:var(--ink)}
 input:focus{outline:none;border-color:var(--g)}
+.mode{display:flex;justify-content:flex-end;margin:-6px 0 10px}
+.mode button{font:600 14px "Be Vietnam Pro",system-ui,sans-serif;padding:8px 14px;min-height:36px;border-radius:999px;border:1.5px solid var(--g);background:transparent;color:var(--g);cursor:pointer}
+.mode button.on{background:var(--g);color:#fff}
 .hint{min-height:24px;margin:8px 2px 0;font-size:15px;color:var(--mute)}
 .hint.bad{color:var(--err)}
 .pv{margin-top:14px;background:var(--gl);border-radius:14px;padding:12px 14px}
@@ -44,7 +47,8 @@ input:focus{outline:none;border-color:var(--g)}
 </header>
 <main>
 <div class="card">
-<label for="cccd">Nhập 12 số CCCD</label>
+<div class="mode"><button type="button" id="mode">Người nước ngoài</button></div>
+<label for="cccd" id="lbl">Nhập 12 số CCCD</label>
 <input id="cccd" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="0740········">
 <p class="hint" id="hint">Chỉ cần nhập số, hệ thống tự soạn tin nhắn.</p>
 <div class="pv"><small>Tin nhắn sẽ gửi tới <strong>1414</strong>:</small><b id="pv">TTTB …</b></div>
@@ -55,24 +59,38 @@ input:focus{outline:none;border-color:var(--g)}
 <script>
 {
 const inp=document.getElementById('cccd'),pv=document.getElementById('pv'),go=document.getElementById('go'),cp=document.getElementById('cp'),hint=document.getElementById('hint');
+let fx=false;
+const lbl=document.getElementById('lbl'),mode=document.getElementById('mode');
 const upd=()=>{
-  const v=inp.value.replace(/\D/g,'').slice(0,12);
+  const v=fx?inp.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,20):inp.value.replace(/\D/g,'').slice(0,12);
   if(inp.value!==v)inp.value=v;
   pv.textContent='TTTB '+(v||'…');
-  const ok=v.length===12;
+  const ok=fx?v.length>=5:v.length===12;
   go.setAttribute('aria-disabled',ok?'false':'true');
   cp.disabled=!ok;
   go.href=ok?'sms:1414'+(/iPhone|iPad|iPod/i.test(navigator.userAgent)?'&':'?')+'body='+encodeURIComponent('TTTB '+v):'#';
   hint.className='hint'+(v.length&&!ok?' bad':'');
-  hint.textContent=!v.length?'Chỉ cần nhập số, hệ thống tự soạn tin nhắn.':ok?'Đủ 12 số ✓':'Đã nhập '+v.length+'/12 số';
+  hint.textContent=fx?(!v.length?'Nhập số hộ chiếu, gồm cả chữ và số.':ok?'Đã nhập '+v.length+' ký tự ✓':'Đã nhập '+v.length+' ký tự, cần ít nhất 5'):
+    (!v.length?'Chỉ cần nhập số, hệ thống tự soạn tin nhắn.':ok?'Đủ 12 số ✓':'Đã nhập '+v.length+'/12 số');
 };
+mode.addEventListener('click',()=>{
+  fx=!fx;inp.value='';
+  mode.classList.toggle('on',fx);
+  mode.textContent=fx?'Quay lại CCCD':'Người nước ngoài';
+  lbl.textContent=fx?'Nhập số hộ chiếu':'Nhập 12 số CCCD';
+  inp.setAttribute('inputmode',fx?'text':'numeric');
+  inp.setAttribute('autocapitalize',fx?'characters':'off');
+  inp.maxLength=fx?20:12;
+  inp.placeholder=fx?'VD: C1234567':'0740········';
+  upd();inp.focus();
+});
 inp.addEventListener('input',upd);
 cp.addEventListener('click',async()=>{
   try{await navigator.clipboard.writeText('TTTB '+inp.value);cp.textContent='Đã sao chép ✓'}
   catch(e){cp.textContent='Hãy chép tay: TTTB '+inp.value}
   setTimeout(()=>cp.textContent='Sao chép nội dung tin nhắn',3000);
 });
-upd();
+if(location.hash==='#nuoc-ngoai')mode.click();else upd();
 }
 </script>
 </body>
