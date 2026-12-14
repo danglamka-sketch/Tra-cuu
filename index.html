@@ -32,6 +32,19 @@ input:focus{outline:none;border-color:var(--g)}
 .mode{display:flex;justify-content:flex-end;margin:-6px 0 10px}
 .mode button{font:600 14px "Be Vietnam Pro",system-ui,sans-serif;padding:8px 14px;min-height:36px;border-radius:999px;border:1.5px solid var(--g);background:transparent;color:var(--g);cursor:pointer}
 .mode button.on{background:var(--g);color:#fff}
+.row{display:flex;gap:8px;align-items:stretch}
+.row input{flex:1;min-width:0;font-size:clamp(20px,6.5vw,30px);letter-spacing:.08em}
+.scan{flex:none;width:64px;border-radius:14px;border:0;background:var(--g);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:600 12px "Be Vietnam Pro",system-ui,sans-serif;cursor:pointer}
+.scan svg{width:26px;height:26px}
+.scan[hidden]{display:none}
+#qbox{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;gap:14px;color:#fff;text-align:center}
+#qbox[hidden]{display:none}
+#qbox .cam{position:relative;width:min(88vw,420px);aspect-ratio:1;border-radius:18px;overflow:hidden;background:#000}
+#qbox video{width:100%;height:100%;object-fit:cover}
+#qbox .cam::after{content:"";position:absolute;inset:12%;border:3px solid #f5b700;border-radius:12px}
+#qbox p{margin:0;font-size:16px}
+#qbox .acts{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+#qbox .acts button,#qbox .acts label{min-height:48px;padding:0 20px;border-radius:12px;border:2px solid #fff;background:transparent;color:#fff;font:600 16px "Be Vietnam Pro",system-ui,sans-serif;display:flex;align-items:center;cursor:pointer;margin:0}
 .hint{min-height:24px;margin:8px 2px 0;font-size:15px;color:var(--mute)}
 .hint.bad{color:var(--err)}
 .pv{margin-top:14px;background:var(--gl);border-radius:14px;padding:12px 14px}
@@ -49,13 +62,21 @@ input:focus{outline:none;border-color:var(--g)}
 <div class="card">
 <div class="mode"><button type="button" id="mode">Người nước ngoài</button></div>
 <label for="cccd" id="lbl">Nhập 12 số CCCD</label>
+<div class="row">
 <input id="cccd" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="0740········">
+<button type="button" class="scan" id="scan" aria-label="Quét mã QR trên CCCD"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 12h10"/></svg>Quét QR</button>
+</div>
 <p class="hint" id="hint">Chỉ cần nhập số, hệ thống tự soạn tin nhắn.</p>
 <div class="pv"><small>Tin nhắn sẽ gửi tới <strong>1414</strong>:</small><b id="pv">TTTB …</b></div>
 <a class="btn" id="go" href="#" target="_top" aria-disabled="true">Mở tin nhắn để gửi</a>
 <button class="btn alt" id="cp" type="button" disabled>Sao chép nội dung tin nhắn</button>
 </div>
 </main>
+<div id="qbox" hidden>
+<div class="cam"><video id="vid" playsinline muted></video></div>
+<p id="qmsg">Đưa mã QR ở mặt trước CCCD vào khung vàng</p>
+<div class="acts"><label>Chụp / chọn ảnh<input type="file" id="qfile" accept="image/*" capture="environment" hidden></label><button type="button" id="qclose">Đóng</button></div>
+</div>
 <script>
 {
 const inp=document.getElementById('cccd'),pv=document.getElementById('pv'),go=document.getElementById('go'),cp=document.getElementById('cp'),hint=document.getElementById('hint');
@@ -91,6 +112,44 @@ cp.addEventListener('click',async()=>{
   setTimeout(()=>cp.textContent='Sao chép nội dung tin nhắn',3000);
 });
 if(location.hash==='#nuoc-ngoai')mode.click();else upd();
+}
+</script>
+<script>
+{
+const inp=document.getElementById('cccd'),scan=document.getElementById('scan'),box=document.getElementById('qbox'),vid=document.getElementById('vid'),qmsg=document.getElementById('qmsg');
+const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
+let stream=null,raf=0,det=null,lib=null;
+const loadLib=()=>lib||(lib=new Promise((ok,no)=>{const t=document.createElement('script');t.src='https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';t.onload=ok;t.onerror=no;document.head.appendChild(t)}));
+const pick=txt=>{const f=String(txt).split('|')[0].trim();if(/^\d{12}$/.test(f))return f;const m=String(txt).match(/\d{12}/);return m?m[0]:''};
+const done=num=>{stop();inp.value=num;inp.dispatchEvent(new Event('input'));};
+const stop=()=>{cancelAnimationFrame(raf);if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;box.hidden=true};
+const read=async src=>{
+  if(det){try{const r=await det.detect(src);if(r[0])return r[0].rawValue}catch(e){}}
+  const w=src.videoWidth||src.naturalWidth||src.width,h=src.videoHeight||src.naturalHeight||src.height;if(!w)return null;
+  const k=Math.min(1,1000/Math.max(w,h));cv.width=w*k;cv.height=h*k;cx.drawImage(src,0,0,cv.width,cv.height);
+  if(!window.jsQR)return null;const d=cx.getImageData(0,0,cv.width,cv.height);const r=jsQR(d.data,d.width,d.height,{inversionAttempts:'attemptBoth'});return r?r.data:null};
+const tick=async()=>{
+  if(!stream)return;
+  const t=await read(vid);
+  if(t){const n=pick(t);if(n)return done(n);qmsg.textContent='Mã QR này không có số CCCD, hãy quét mã trên thẻ CCCD'}
+  raf=requestAnimationFrame(tick)};
+scan.addEventListener('click',async()=>{
+  box.hidden=false;qmsg.textContent='Đang mở camera…';
+  try{if('BarcodeDetector' in window)det=new BarcodeDetector({formats:['qr_code']})}catch(e){det=null}
+  if(!det)loadLib().catch(()=>{qmsg.textContent='Không tải được bộ đọc mã, kiểm tra mạng'});
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280},height:{ideal:1280}},audio:false});
+    vid.srcObject=stream;await vid.play();qmsg.textContent='Đưa mã QR ở mặt trước CCCD vào khung vàng';tick()}
+  catch(e){qmsg.textContent='Không mở được camera. Hãy cho phép camera, hoặc bấm “Chụp / chọn ảnh”.'}
+});
+document.getElementById('qclose').addEventListener('click',stop);
+document.getElementById('qfile').addEventListener('change',async e=>{
+  const f=e.target.files[0];if(!f)return;qmsg.textContent='Đang đọc ảnh…';
+  try{if(!det)await loadLib();const img=new Image();img.src=URL.createObjectURL(f);await img.decode();
+    const t=await read(img);const n=t&&pick(t);if(n)done(n);else qmsg.textContent='Không đọc được mã trong ảnh, hãy chụp gần và rõ hơn'}
+  catch(err){qmsg.textContent='Không đọc được ảnh'}
+  e.target.value=''});
+const sync=()=>{scan.hidden=document.getElementById('mode').classList.contains('on')};sync();
+document.getElementById('mode').addEventListener('click',sync);
 }
 </script>
 </body>
