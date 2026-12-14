@@ -121,7 +121,7 @@ const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequen
 let stream=null,raf=0,det=null,lib=null;
 const loadLib=()=>lib||(lib=new Promise((ok,no)=>{const t=document.createElement('script');t.src='https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';t.onload=ok;t.onerror=no;document.head.appendChild(t)}));
 const pick=txt=>{const f=String(txt).split('|')[0].trim();if(/^\d{12}$/.test(f))return f;const m=String(txt).match(/\d{12}/);return m?m[0]:''};
-const done=num=>{stop();inp.value=num;inp.dispatchEvent(new Event('input'));};
+const done=num=>{stop();inp.value=num;inp.dispatchEvent(new Event('input'));const g=document.getElementById('go');if(g.getAttribute('aria-disabled')==='false'){document.getElementById('hint').textContent='Đang mở tin nhắn… Nếu chưa mở, bấm nút bên dưới.';setTimeout(()=>{location.href=g.href},400)}};
 const stop=()=>{cancelAnimationFrame(raf);if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;box.hidden=true};
 const read=async src=>{
   if(det){try{const r=await det.detect(src);if(r[0])return r[0].rawValue}catch(e){}}
